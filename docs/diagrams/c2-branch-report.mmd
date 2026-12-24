@@ -1,0 +1,51 @@
+%%{init: {"flowchart": {"htmlLabels": true, "nodeSpacing": 26, "rankSpacing": 44}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    subgraph LabSim ["Lab Simulation Containers (4 Containers - Non-Product)"]
+        direction TB
+        Att["<b>attacker</b><br/>[Kali Linux: nmap / ping -f / hydra]<br/>Nets: net-hq, net-serverfarm, net-dmz"]:::labStyle
+        V_HQ["<b>victim-hq</b><br/>[Ubuntu SSH/HTTP · net-hq]"]:::labStyle
+        V_SF["<b>victim-serverfarm</b><br/>[Ubuntu SSH/HTTP · net-serverfarm]"]:::labStyle
+        V_DMZ["<b>victim-dmz</b><br/>[Ubuntu SSH/HTTP · net-dmz]"]:::labStyle
+        Att -->|"SYN Scan"| V_HQ
+        Att -->|"ICMP Flood"| V_SF
+        Att -->|"SSH Brute Force"| V_DMZ
+    end
+
+    subgraph ProdBranch ["Product Collection Containers (6 Containers across Branch Zones & net-central)"]
+        direction LR
+        subgraph Sensors ["Snort 2.9 Sensors (Shared netns)"]
+            direction TB
+            S_HQ["<b>sensor-hq</b><br/>[Snort -A fast · net-hq]"]:::sensorStyle
+            S_SF["<b>sensor-serverfarm</b><br/>[Snort -A fast · net-serverfarm]"]:::sensorStyle
+            S_DMZ["<b>sensor-dmz</b><br/>[Snort -A fast · net-dmz]"]:::sensorStyle
+        end
+        subgraph Agents ["Shipper Agents (net-central only)"]
+            direction TB
+            A_HQ["<b>agent-hq</b><br/>[Python 3.11 · UUIDv5]"]:::agentStyle
+            A_SF["<b>agent-serverfarm</b><br/>[Python 3.11 · UUIDv5]"]:::agentStyle
+            A_DMZ["<b>agent-dmz</b><br/>[Python 3.11 · UUIDv5]"]:::agentStyle
+        end
+        S_HQ -->|":ro ./logs/hq"| A_HQ
+        S_SF -->|":ro ./logs/serverfarm"| A_SF
+        S_DMZ -->|":ro ./logs/dmz"| A_DMZ
+    end
+
+    Core["<b>soc-central</b><br/>[Central Tier · net-central]<br/>(See Figure 3.3b)"]:::centralStyle
+
+    V_HQ -.->|"sniff"| S_HQ
+    V_SF -.->|"sniff"| S_SF
+    V_DMZ -.->|"sniff"| S_DMZ
+    A_HQ -->|"POST + X-API-Key"| Core
+    A_SF -->|"POST + X-API-Key"| Core
+    A_DMZ -->|"POST + X-API-Key"| Core
+
+    classDef labStyle fill:#64748b,stroke:#334155,stroke-width:2px,color:#ffffff;
+    classDef sensorStyle fill:#15803d,stroke:#14532d,stroke-width:2px,color:#ffffff;
+    classDef agentStyle fill:#2e7d32,stroke:#1b5e20,stroke-width:2px,color:#ffffff;
+    classDef centralStyle fill:#1168bd,stroke:#0b4884,stroke-width:2px,color:#ffffff;
+    classDef labBox fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray: 6 4,color:#334155;
+    classDef prodBox fill:#f0fdf4,stroke:#15803d,stroke-width:2px,color:#14532d;
+    classDef innerBox fill:#ffffff,stroke:#bbf7d0,stroke-width:1px,color:#166534;
+    class LabSim labBox;
+    class ProdBranch prodBox;
+    class Sensors,Agents innerBox;

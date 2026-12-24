@@ -6,15 +6,17 @@ into PostgreSQL persistent database.
 """
 
 import os
+import hmac
 import uuid
 import asyncio
 import logging
 from datetime import datetime
 from typing import List, Optional, Union
 
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from schemas import TelemetryPayload, TelemetryResponse, TelemetryStats
+from fastapi.responses import JSONResponse
+from schemas import TelemetryPayload, TelemetryResponse, TelemetryStats, LoginRequest, LoginResponse
 from db import (
     init_db,
     close_db,
@@ -23,7 +25,16 @@ from db import (
     insert_raw_alert,
     get_raw_alerts,
     get_stats,
-    truncate_raw_alerts
+    truncate_raw_alerts,
+    get_admin_user,
+    ensure_admin_user,
+)
+from auth import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    verify_access_token,
+    is_auth_enabled,
 )
 from correlation import (
     process_new_alert,
@@ -47,8 +58,54 @@ app = FastAPI(
     version="2.0.0"
 )
 
+_PROTECTED_GET_PATHS = {
+    "/api/v1/incidents",
+    "/api/v1/incidents/stats",
+    "/api/v1/telemetry",
+    "/api/v1/telemetry/stats",
+    "/api/v1/auth/me",
+}
+
+
+def _extract_bearer_token(auth_header: Optional[str]) -> Optional[str]:
+    if not auth_header:
+        return None
+    parts = auth_header.strip().split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    return parts[1].strip() or None
+
+
+# Security middleware runs inside CORSMiddleware (registered before CORS so CORS wraps all 401/403 responses)
+@app.middleware("http")
+async def security_guard_middleware(request: Request, call_next):
+    if request.url.path == "/api/v1/telemetry" and request.method in ("POST", "DELETE"):
+        if request.method == "DELETE" and os.getenv("ALLOW_TELEMETRY_TRUNCATE", "false").lower() != "true":
+            return JSONResponse(
+                status_code=status.HTTP_403_FORBIDDEN,
+                content={"detail": "Telemetry truncation is disabled. Set ALLOW_TELEMETRY_TRUNCATE=true to enable."}
+            )
+        expected = os.getenv("INGEST_API_KEY", "").strip()
+        if expected:
+            provided = request.headers.get("x-api-key", "")
+            if not hmac.compare_digest(provided, expected):
+                return JSONResponse(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    content={"detail": "Invalid or missing API key"}
+                )
+    elif is_auth_enabled() and request.method == "GET" and request.url.path in _PROTECTED_GET_PATHS:
+        token = _extract_bearer_token(request.headers.get("authorization"))
+        if not token or verify_access_token(token) is None:
+            return JSONResponse(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                content={"detail": "Authentication required"},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    return await call_next(request)
+
+
 # Configure CORS for dashboard integration (React)
-dashboard_origin_env = os.getenv("DASHBOARD_ORIGIN", "*")
+dashboard_origin_env = os.getenv("DASHBOARD_ORIGIN", "http://localhost:5173,http://127.0.0.1:5173")
 if dashboard_origin_env == "*":
     cors_origins = ["*"]
     logger.warning(
@@ -63,9 +120,22 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials=False if cors_origins == ["*"] else True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
+
+
+def _verify_api_key(x_api_key: Optional[str]) -> None:
+    """Verify X-API-Key when INGEST_API_KEY is configured."""
+    expected = os.getenv("INGEST_API_KEY", "").strip()
+    if not expected:
+        return
+    provided = x_api_key if isinstance(x_api_key, str) else ""
+    if not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key"
+        )
 
 # Background task for closing stale incidents
 _stale_checker_task = None
@@ -101,6 +171,13 @@ async def startup_event():
         connected = init_db(db_url)
         if connected:
             logger.info("PostgreSQL database connection established successfully.")
+            admin_user = os.getenv("DASHBOARD_ADMIN_USER", "admin").strip() or "admin"
+            admin_pass = os.getenv("DASHBOARD_ADMIN_PASSWORD", "").strip()
+            if admin_pass:
+                created = ensure_admin_user(admin_user, hash_password(admin_pass))
+                logger.info(
+                    f"Admin account '{admin_user}' {'seeded' if created else 'verified'} in admin_users."
+                )
             # Start background task for closing stale incidents
             _stale_checker_task = asyncio.create_task(_stale_incident_checker())
             logger.info("Stale incident checker background task started (interval: 5s).")
@@ -159,14 +236,23 @@ def health_check():
     status_code=status.HTTP_201_CREATED,
     tags=["Telemetry"]
 )
-def ingest_telemetry(payload: Union[TelemetryPayload, List[TelemetryPayload]]):
+def ingest_telemetry(
+    payload: Union[TelemetryPayload, List[TelemetryPayload]],
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")
+):
     """
     Ingest telemetry events from sensor agents.
     Supports single event object or list of events (Fluent Bit compatibility).
     Upserts sensor info and persists raw alerts to PostgreSQL.
     Returns HTTP 500 on database errors to allow agent retries.
     """
+    _verify_api_key(x_api_key)
     items = payload if isinstance(payload, list) else [payload]
+    if len(items) > 500:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Batch size exceeds limit (500)"
+        )
     received_at = datetime.utcnow().isoformat() + "Z"
     last_id = None
 
@@ -217,7 +303,7 @@ def ingest_telemetry(payload: Union[TelemetryPayload, List[TelemetryPayload]]):
             logger.error(f"Database error during telemetry ingestion: {e}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Database write error: {str(e)}"
+                detail="Internal database error"
             )
 
     return TelemetryResponse(
@@ -255,7 +341,7 @@ def list_telemetry(
         logger.error(f"Failed to query telemetry records: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Database query error: {str(e)}"
+            detail="Internal database error"
         )
 
 
@@ -271,16 +357,22 @@ def get_telemetry_stats():
         logger.error(f"Failed to compute telemetry stats: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Database stats query error: {str(e)}"
+            detail="Internal database error"
         )
 
 
 @app.delete("/api/v1/telemetry", tags=["Telemetry"])
-def clear_telemetry():
+def clear_telemetry(x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")):
     """
     Clear all telemetry from raw_alerts (for testing and reset).
-    Logs a warning as this is an administrative/testing operation.
+    Disabled by default unless ALLOW_TELEMETRY_TRUNCATE=true and valid X-API-Key is provided.
     """
+    if os.getenv("ALLOW_TELEMETRY_TRUNCATE", "false").lower() != "true":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Telemetry truncation is disabled. Set ALLOW_TELEMETRY_TRUNCATE=true to enable."
+        )
+    _verify_api_key(x_api_key)
     logger.warning("DANGEROUS OPERATION: Truncating raw_alerts table via DELETE /api/v1/telemetry")
     try:
         count = truncate_raw_alerts()
@@ -290,7 +382,7 @@ def clear_telemetry():
         logger.error(f"Failed to clear telemetry table: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to truncate raw_alerts: {str(e)}"
+            detail="Internal database error"
         )
 
 
@@ -318,7 +410,7 @@ def list_incidents(
         logger.error(f"Failed to query incidents: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Database query error: {str(e)}"
+            detail="Internal database error"
         )
 
 
@@ -333,8 +425,66 @@ def get_incidents_stats():
         logger.error(f"Failed to compute incident stats: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Database stats query error: {str(e)}"
+            detail="Internal database error"
         )
+
+
+# =============================================================================
+# AUTHENTICATION ENDPOINTS (Dashboard Admin Session)
+# =============================================================================
+
+_DUMMY_PBKDF2_HASH = hash_password("timing-padding-secret")
+
+
+@app.post("/api/v1/auth/login", response_model=LoginResponse, tags=["Auth"])
+def admin_login(payload: LoginRequest):
+    """Verify admin credentials against admin_users and issue a signed HS256 JWT."""
+    username = payload.username.strip()
+    user = get_admin_user(username)
+    if not user:
+        verify_password(payload.password, _DUMMY_PBKDF2_HASH)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password",
+        )
+    if not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password",
+        )
+    token, ttl = create_access_token(user["username"])
+    logger.info(f"Admin user '{user['username']}' authenticated successfully.")
+    return LoginResponse(
+        access_token=token,
+        token_type="bearer",
+        username=user["username"],
+        expires_in=ttl,
+    )
+
+
+@app.get("/api/v1/auth/me", tags=["Auth"])
+def get_current_admin(authorization: Optional[str] = Header(default=None)):
+    """Validate current Bearer JWT session metadata."""
+    token = _extract_bearer_token(authorization)
+    claims = verify_access_token(token) if token else None
+    if not claims:
+        if is_auth_enabled():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required",
+            )
+        return {"authenticated": False, "username": None, "auth_enabled": False}
+    return {
+        "authenticated": True,
+        "username": claims["sub"],
+        "auth_enabled": is_auth_enabled(),
+    }
+
+
+@app.post("/api/v1/auth/logout", tags=["Auth"])
+def admin_logout():
+    """Acknowledge client session termination for stateless JWT logout."""
+    return {"status": "logged_out"}
 
 
 if __name__ == "__main__":

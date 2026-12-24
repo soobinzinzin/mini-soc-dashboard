@@ -174,6 +174,21 @@ class TestTimestampAndMockHttp(unittest.TestCase):
         self.assertTrue(result)
         self.assertEqual(mock_urlopen.call_count, 2)
 
+    @patch("urllib.request.urlopen")
+    def test_send_telemetry_includes_api_key_header(self, mock_urlopen):
+        """When INGEST_API_KEY is provided, X-API-Key header must be sent."""
+        mock_201 = MagicMock()
+        mock_201.status = 201
+        mock_201.__enter__.return_value = mock_201
+        mock_urlopen.return_value = mock_201
+
+        payload = {"sid": 1000001, "raw_log": "test"}
+        ok, action = send_telemetry(payload, url="http://mock-api/telemetry", api_key="test-key-123")
+        self.assertTrue(ok)
+        self.assertEqual(action, "ok")
+        req_obj = mock_urlopen.call_args[0][0]
+        self.assertEqual(req_obj.get_header("X-api-key"), "test-key-123")
+
     @patch("agent.forward_with_retry")
     def test_tail_and_forward_new_line_called_once(self, mock_forward):
         """Ghi them 1 dong alert vao file tam khi tail_and_forward dang chay thi ham gui duoc goi dung 1 lan"""

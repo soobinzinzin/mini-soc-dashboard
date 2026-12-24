@@ -145,6 +145,21 @@ class TestMessageFormatting(unittest.TestCase):
         self.assertIn("Loại tấn công: SYN Port Scan", msg)
         self.assertIn("Site: HQ", msg)
 
+    def test_format_escapes_html_injection(self):
+        incident = {
+            "id": 3,
+            "site": "<script>alert(1)</script>",
+            "sid": 1000003,
+            "src_ip": "10.0.0.1&<b>bad</b>",
+            "severity": "critical",
+            "alert_count": 1,
+            "last_alert_at": "2026-10-07T09:00:00Z"
+        }
+        msg = format_incident_message(incident)
+        self.assertNotIn("<script>", msg)
+        self.assertIn("&lt;SCRIPT&gt;ALERT(1)&lt;/SCRIPT&gt;", msg)
+        self.assertIn("&lt;b&gt;bad&lt;/b&gt;", msg)
+
 
 class TestTelegramNotifierUnit(unittest.TestCase):
     """Test send_telegram_message with mock httpx responses."""

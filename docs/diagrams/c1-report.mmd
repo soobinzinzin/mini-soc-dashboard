@@ -1,0 +1,33 @@
+%%{init: {"flowchart": {"htmlLabels": true, "nodeSpacing": 36, "rankSpacing": 46}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart TB
+    subgraph Actors ["Users and Actors"]
+        direction LR
+        Attacker(["<b>Simulated Attacker</b><br/>[Kali Linux Lab]<br/>Generates 3-site attack traffic"]):::externalStyle
+        Admin(["<b>SMB IT Administrator</b><br/>[Person / SOC Operator]<br/>Monitors Web UI & receives alerts"]):::personStyle
+    end
+
+    subgraph Mid ["System and External Messaging"]
+        direction LR
+        Victims["<b>Monitored Branch Hosts (Lab)</b><br/>[victim-hq, victim-serverfarm, victim-dmz]<br/>Ubuntu HTTP/SSH targets"]:::externalStyle
+        MiniSOC["<b>Mini-SOC Platform Boundary</b><br/>[Software System]<br/>Snort 2.9 Sensors, Python Shipper Agents,<br/>FastAPI Correlation Engine, PostgreSQL 15, React UI"]:::internalSystem
+        Telegram["<b>Telegram Bot API</b><br/>[External Service]<br/>Cloud push alerts (HTTPS Active)"]:::externalStyle
+    end
+
+    subgraph Legend ["Legend"]
+        direction LR
+        L1(["Person"]):::personStyle
+        L2["Internal System"]:::internalSystem
+        L3["Lab Host / External Service"]:::externalStyle
+    end
+
+    Attacker -->|"SYN scan / ICMP / SSH"| Victims
+    MiniSOC -.->|"Promiscuous sniff"| Victims
+    Admin -->|"HTTP GET polling 5s"| MiniSOC
+    MiniSOC -->|"HTTPS alert dispatch"| Telegram
+    Telegram -->|"Mobile notification"| Admin
+
+    classDef personStyle fill:#08427b,stroke:#052a4f,stroke-width:2px,color:#ffffff;
+    classDef internalSystem fill:#1168bd,stroke:#0b4884,stroke-width:3px,color:#ffffff;
+    classDef externalStyle fill:#64748b,stroke:#475569,stroke-width:2px,color:#ffffff;
+    classDef groupStyle fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,stroke-dasharray: 4 4,color:#1e293b;
+    class Actors,Mid,Legend groupStyle;

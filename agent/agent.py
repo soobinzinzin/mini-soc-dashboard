@@ -34,6 +34,7 @@ POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "0.5"))
 RETRY_DELAY = float(os.getenv("RETRY_DELAY", "2.0"))
 MAX_RETRY_DELAY = float(os.getenv("MAX_RETRY_DELAY", "30.0"))
 TIMEOUT_SECONDS = float(os.getenv("TIMEOUT_SECONDS", "5.0"))
+INGEST_API_KEY = os.getenv("INGEST_API_KEY", "").strip()
 
 # Regex pattern for Snort Fast Alert format
 # Format: MM/DD-hh:mm:ss.uuuuuu [**] [gid:sid:rev] signature [**] [Classification: ...] [Priority: n] {PROTO} src_ip:src_port -> dst_ip:dst_port
@@ -131,7 +132,12 @@ def parse_snort_alert(line: str, sensor_id: str = SENSOR_ID, site: str = SENSOR_
     return payload
 
 
-def send_telemetry(payload: Dict[str, Any], url: str = INGESTION_URL, timeout: float = TIMEOUT_SECONDS) -> Tuple[bool, str]:
+def send_telemetry(
+    payload: Dict[str, Any],
+    url: str = INGESTION_URL,
+    timeout: float = TIMEOUT_SECONDS,
+    api_key: Optional[str] = None
+) -> Tuple[bool, str]:
     """
     Sends JSON telemetry payload to the central Ingestion API using standard library urllib.
     Returns (success: bool, action: str) where action is:
@@ -140,10 +146,14 @@ def send_telemetry(payload: Dict[str, Any], url: str = INGESTION_URL, timeout: f
       - 'retry': HTTP 5xx or Network/Connection Error (Server Error - retry)
     """
     json_bytes = json.dumps(payload).encode("utf-8")
+    headers = {"Content-Type": "application/json", "User-Agent": "Mini-SOC-Shipper/1.0"}
+    key = api_key if api_key is not None else os.getenv("INGEST_API_KEY", "").strip()
+    if key:
+        headers["X-API-Key"] = key
     req = urllib.request.Request(
         url,
         data=json_bytes,
-        headers={"Content-Type": "application/json", "User-Agent": "Mini-SOC-Shipper/1.0"},
+        headers=headers,
         method="POST"
     )
 

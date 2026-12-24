@@ -1,0 +1,116 @@
+<svg viewBox="0 0 1020 585" width="1020" height="585" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="1020" height="585" fill="#ffffff"/>
+  
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#15803d"/>
+    </marker>
+  </defs>
+
+  <text x="510" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">C2 Architecture (Part A): Lab Simulation Tier vs. Product Collection Containers</text>
+
+  <rect x="18" y="48" width="404" height="458" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="220" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="#334155">LAB SIMULATION CONTAINERS (4 Non-Product)</text>
+
+  <rect x="32" y="170" width="122" height="185" rx="8" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+<text x="93.0" y="212.5" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">attacker</text>
+<text x="93.0" y="230.5" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">[Kali Linux]</text>
+<text x="93.0" y="248.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">nmap, hydra,</text>
+<text x="93.0" y="266.5" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">ping -f</text>
+<text x="93.0" y="284.5" text-anchor="middle" font-size="10" font-weight="400" fill="#ffffff"></text>
+<text x="93.0" y="302.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">Isolated from</text>
+<text x="93.0" y="320.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">net-central</text>
+
+  <rect x="238" y="95" width="168" height="92" rx="8" fill="#64748b" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="322.0" y="118.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">victim-hq</text>
+<text x="322.0" y="136.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Ubuntu Target]</text>
+<text x="322.0" y="154.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">SSH :22, HTTP :80</text>
+<text x="322.0" y="172.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Network: net-hq</text>
+  <rect x="238" y="222" width="168" height="92" rx="8" fill="#64748b" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="322.0" y="245.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">victim-serverfarm</text>
+<text x="322.0" y="263.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Ubuntu Target]</text>
+<text x="322.0" y="281.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">SSH :22, HTTP :80</text>
+<text x="322.0" y="299.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Net: net-serverfarm</text>
+  <rect x="238" y="348" width="168" height="92" rx="8" fill="#64748b" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="322.0" y="371.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">victim-dmz</text>
+<text x="322.0" y="389.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Ubuntu Target]</text>
+<text x="322.0" y="407.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">SSH :22, HTTP :80</text>
+<text x="322.0" y="425.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Network: net-dmz</text>
+
+  <path d="M 154 206 L 238 141" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="161.0" y="137.0" width="68.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="195.0" y="152.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">SYN Scan</text>
+  <path d="M 154 268 L 238 268" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="175.0" y="234.0" width="42.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="196.0" y="249.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">ICMP</text>
+  <path d="M 154 328 L 238 394" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="156.8" y="374.0" width="74.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="194.0" y="389.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Hydra SSH</text>
+
+  <rect x="448" y="48" width="554" height="458" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+  <text x="725" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">PRODUCT TELEMETRY CONTAINERS (6 of 9 Product Containers)</text>
+
+  <rect x="468" y="95" width="175" height="92" rx="8" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+<text x="555.5" y="118.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">sensor-hq</text>
+<text x="555.5" y="136.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Snort 2.9 (-A fast)]</text>
+<text x="555.5" y="154.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">netns: victim-hq</text>
+<text x="555.5" y="172.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[net-hq]</text>
+  <rect x="468" y="222" width="175" height="92" rx="8" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+<text x="555.5" y="245.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">sensor-serverfarm</text>
+<text x="555.5" y="263.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Snort 2.9 (-A fast)]</text>
+<text x="555.5" y="281.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">netns: victim-sf</text>
+<text x="555.5" y="299.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[net-serverfarm]</text>
+  <rect x="468" y="348" width="175" height="92" rx="8" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+<text x="555.5" y="371.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">sensor-dmz</text>
+<text x="555.5" y="389.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Snort 2.9 (-A fast)]</text>
+<text x="555.5" y="407.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">netns: victim-dmz</text>
+<text x="555.5" y="425.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[net-dmz]</text>
+
+  <rect x="755" y="95" width="172" height="92" rx="8" fill="#2e7d32" stroke="#1b5e20" stroke-width="2"/>
+<text x="841.0" y="118.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">agent-hq</text>
+<text x="841.0" y="136.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Python 3.11 Shipper]</text>
+<text x="841.0" y="154.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">UUIDv5 + X-API-Key</text>
+<text x="841.0" y="172.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[net-central only]</text>
+  <rect x="755" y="222" width="172" height="92" rx="8" fill="#2e7d32" stroke="#1b5e20" stroke-width="2"/>
+<text x="841.0" y="245.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">agent-serverfarm</text>
+<text x="841.0" y="263.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Python 3.11 Shipper]</text>
+<text x="841.0" y="281.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">UUIDv5 + X-API-Key</text>
+<text x="841.0" y="299.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[net-central only]</text>
+  <rect x="755" y="348" width="172" height="92" rx="8" fill="#2e7d32" stroke="#1b5e20" stroke-width="2"/>
+<text x="841.0" y="371.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">agent-dmz</text>
+<text x="841.0" y="389.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Python 3.11 Shipper]</text>
+<text x="841.0" y="407.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">UUIDv5 + X-API-Key</text>
+<text x="841.0" y="425.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[net-central only]</text>
+
+  <path d="M 406 141 L 468 141" fill="none" stroke="#15803d" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-green)"/>
+  <path d="M 406 268 L 468 268" fill="none" stroke="#15803d" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-green)"/>
+  <path d="M 406 394 L 468 394" fill="none" stroke="#15803d" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-green)"/>
+  <rect x="411.8" y="107.0" width="48.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="436.0" y="122.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">sniff</text>
+
+  <path d="M 643 141 L 755 141" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#arr-green)"/>
+  <rect x="648.8" y="107.0" width="100.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="699.0" y="122.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">:ro ./logs/hq</text>
+  <path d="M 643 268 L 755 268" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#arr-green)"/>
+  <rect x="622.8" y="234.0" width="152.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="699.0" y="249.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">:ro ./logs/serverfarm</text>
+  <path d="M 643 394 L 755 394" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#arr-green)"/>
+  <rect x="645.5" y="360.0" width="107.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="699.0" y="375.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">:ro ./logs/dmz</text>
+
+  <path d="M 927 141 L 968 141 L 968 468 L 725 468" fill="none" stroke="#1168bd" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <path d="M 927 268 L 968 268" fill="none" stroke="#1168bd" stroke-width="2.2"/>
+  <path d="M 927 394 L 968 394" fill="none" stroke="#1168bd" stroke-width="2.2"/>
+  <rect x="490" y="446" width="235" height="46" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="607.5" y="464.0" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">To soc-central (C2 Part B)</text>
+<text x="607.5" y="482.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">HTTP POST /api/v1/telemetry</text>
+
+  <rect x="18" y="522" width="984" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="510" y="548" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">Isolation Rule: Agents connect ONLY to net-central and read Snort logs via :ro bind mounts. Attacker cannot reach net-central.</text>
+</svg>

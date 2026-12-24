@@ -1,0 +1,123 @@
+<svg viewBox="0 0 1000 615" width="1000" height="615" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="1000" height="615" fill="#ffffff"/>
+  
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#15803d"/>
+    </marker>
+  </defs>
+
+  <text x="500" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">C3 Component Diagram: soc-central Container Internals [FastAPI / Python 3.11]</text>
+
+  <rect x="35" y="48" width="280" height="66" rx="8" fill="#2e7d32" stroke="#1b5e20" stroke-width="2"/>
+<text x="175.0" y="76.0" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3 Shipper Agents (net-central)</text>
+<text x="175.0" y="94.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">agent-hq / serverfarm / dmz (POST JSON)</text>
+
+  <rect x="20" y="148" width="960" height="325" rx="12" fill="#f8fafc" stroke="#1168bd" stroke-width="2.2" stroke-dasharray="7 5"/>
+  <text x="500" y="170" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">soc-central Container Boundary [Python 3.11 / Uvicorn / FastAPI]</text>
+
+  <rect x="38" y="190" width="215" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="145.5" y="215.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Ingestion API &amp; Guard</text>
+<text x="145.5" y="233.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[main.py · POST /telemetry]</text>
+<text x="145.5" y="251.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">hmac X-API-Key (401),</text>
+<text x="145.5" y="269.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">DELETE lock (403), batch <= 500</text>
+  <rect x="295" y="190" width="195" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="392.5" y="215.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Schema Validator</text>
+<text x="392.5" y="233.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[schemas.py · Pydantic v2]</text>
+<text x="392.5" y="251.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">IPv4/IPv6 check (422),</text>
+<text x="392.5" y="269.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">site &amp; protocol regex</text>
+  <rect x="535" y="190" width="215" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="642.5" y="215.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Correlation Engine</text>
+<text x="642.5" y="233.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[correlation.py]</text>
+<text x="642.5" y="251.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">10s sliding window on</text>
+<text x="642.5" y="269.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">(site, sid, src_ip) + severity</text>
+  <rect x="790" y="190" width="170" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="875.0" y="215.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Stale Closer</text>
+<text x="875.0" y="233.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[main.py async task]</text>
+<text x="875.0" y="251.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Every 5s closes</text>
+<text x="875.0" y="269.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">inactive > 10s</text>
+
+  <rect x="38" y="355" width="215" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="145.5" y="380.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Auth &amp; Query API Endpoints</text>
+<text x="145.5" y="398.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[main.py · auth.py]</text>
+<text x="145.5" y="416.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">POST /auth/login (HS256),</text>
+<text x="145.5" y="434.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Bearer GET /incidents, /stats</text>
+  <rect x="295" y="355" width="210" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="400.0" y="380.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">DB Access Layer</text>
+<text x="400.0" y="398.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[db.py · psycopg2 Pool 1-10]</text>
+<text x="400.0" y="416.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Upsert, ON CONFLICT dedup,</text>
+<text x="400.0" y="434.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">admin_users PBKDF2 lookup</text>
+  <rect x="548" y="355" width="190" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="643.0" y="380.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Notification Audit Log</text>
+<text x="643.0" y="398.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[notifications_db.py]</text>
+<text x="643.0" y="416.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Inserts sent / failed</text>
+<text x="643.0" y="434.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">status with incident_id FK</text>
+  <rect x="780" y="355" width="180" height="96" rx="8" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="870.0" y="380.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Telegram Notifier</text>
+<text x="870.0" y="398.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[notifier.py]</text>
+<text x="870.0" y="416.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">html.escape + 3x retry</text>
+<text x="870.0" y="434.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Daemon thread (&lt; 1 ms)</text>
+
+  <rect x="25" y="520" width="235" height="76" rx="8" fill="#2e7d32" stroke="#1b5e20" stroke-width="2"/>
+<text x="142.5" y="544.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">soc-dashboard</text>
+<text x="142.5" y="562.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[React 18 / Nginx :5173]</text>
+<text x="142.5" y="580.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">JWT Login + Bearer 5s Poll</text>
+  <rect x="285" y="520" width="315" height="76" rx="8" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+<text x="442.5" y="553.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">soc-postgres [PostgreSQL 15 · TCP 5432]</text>
+<text x="442.5" y="571.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">sensors, raw_alerts, incidents, notifications, admin_users</text>
+  <rect x="690" y="520" width="285" height="76" rx="8" fill="#64748b" stroke="#475569" stroke-width="2"/>
+<text x="832.5" y="553.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Telegram Bot API [External Cloud]</text>
+<text x="832.5" y="571.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">HTTPS POST /sendMessage (critical/high)</text>
+
+  <path d="M 145 114 L 145 190" fill="none" stroke="#15803d" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="55.8" y="123.0" width="178.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="145.0" y="138.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">1. POST /api/v1/telemetry</text>
+
+  <path d="M 253 238 L 295 238" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="256.0" y="203.0" width="36.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="274.0" y="218.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">2</text>
+
+  <path d="M 180 286 L 180 318 L 355 318 L 355 355" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="168.8" y="307.0" width="126.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="232.0" y="322.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">3. Save raw_alert</text>
+
+  <path d="M 490 238 L 535 238" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="494.0" y="203.0" width="36.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="512.0" y="218.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">4</text>
+
+  <path d="M 790 238 L 750 238" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <path d="M 565 286 L 565 318 L 445 318 L 445 355" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="408.2" y="307.0" width="139.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="478.0" y="322.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">5. 10s Window Match</text>
+
+  <path d="M 720 286 L 720 318 L 870 318 L 870 355" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="785.0" y="307.0" width="120.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="845.0" y="322.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">6. Daemon Thread</text>
+
+  <path d="M 643 286 L 643 355" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="592.8" y="315.0" width="100.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="643.0" y="330.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">8. Log status</text>
+
+  <path d="M 548 403 L 505 403" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <path d="M 145 520 L 145 451" fill="none" stroke="#15803d" stroke-width="2.2" marker-end="url(#arr-green)"/>
+  <rect x="52.5" y="481.0" width="185.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="145.0" y="496.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">10. Login + Bearer 5s Poll</text>
+
+  <path d="M 253 403 L 295 403" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <path d="M 400 451 L 400 520" fill="none" stroke="#0369a1" stroke-width="2.2" marker-start="url(#arr-blue)" marker-end="url(#arr-blue)"/>
+  <rect x="343.2" y="481.0" width="113.5" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="400.0" y="496.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">9. SQL TCP 5432</text>
+
+  <path d="M 870 451 L 870 520" fill="none" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="759.0" y="481.0" width="172.0" height="22" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="845.0" y="496.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">7. HTTPS POST (3x Retry)</text>
+</svg>

@@ -36,6 +36,7 @@ def init_db(database_url: Optional[str] = None) -> bool:
         db_path = url.replace("sqlite:///", "").replace("sqlite://", "") or ":memory:"
         _sqlite_conn = sqlite3.connect(db_path, check_same_thread=False)
         _sqlite_conn.row_factory = sqlite3.Row
+        _init_sqlite_schema()
         logger.info(f"Initialized SQLite database at {db_path}")
         return True
 
@@ -53,6 +54,70 @@ def init_db(database_url: Optional[str] = None) -> bool:
         logger.error(f"Failed to connect to PostgreSQL: {e}")
         _pool = None
         return False
+
+
+def _init_sqlite_schema() -> None:
+    """Create all core tables in SQLite mode so tests need not duplicate DDL."""
+    with get_connection() as cur:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS sensors (
+                sensor_id TEXT PRIMARY KEY,
+                site TEXT NOT NULL,
+                first_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS raw_alerts (
+                telemetry_id TEXT PRIMARY KEY,
+                sensor_id TEXT NOT NULL REFERENCES sensors(sensor_id),
+                site TEXT NOT NULL,
+                gid INT NOT NULL,
+                sid INT NOT NULL,
+                rev INT,
+                signature TEXT NOT NULL,
+                priority INT NOT NULL DEFAULT 0,
+                protocol TEXT NOT NULL,
+                src_ip TEXT,
+                src_port INT,
+                dst_ip TEXT,
+                dst_port INT,
+                raw_log TEXT NOT NULL,
+                alert_timestamp TIMESTAMP NOT NULL,
+                received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS incidents (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                site TEXT NOT NULL,
+                sid INT NOT NULL,
+                src_ip TEXT,
+                severity TEXT NOT NULL,
+                alert_count INT NOT NULL DEFAULT 1,
+                first_alert_at TEXT NOT NULL,
+                last_alert_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                incident_id INTEGER,
+                channel TEXT NOT NULL,
+                sent_at TEXT,
+                status TEXT NOT NULL DEFAULT 'pending'
+            );
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS admin_users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
 
 
 def close_db():
@@ -351,3 +416,50 @@ def truncate_raw_alerts() -> int:
             cur.execute("TRUNCATE TABLE raw_alerts;")
 
         return count
+
+
+def get_admin_user(username: str) -> Optional[Dict[str, Any]]:
+    """Fetch an admin user row by username from admin_users."""
+    placeholder = "?" if _db_type == "sqlite" else "%s"
+    with get_connection() as cur:
+        cur.execute(
+            f"SELECT id, username, password_hash, created_at FROM admin_users WHERE username = {placeholder};",
+            (username,),
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        return {
+            "id": row[0],
+            "username": row[1],
+            "password_hash": row[2],
+            "created_at": row[3].isoformat() if hasattr(row[3], "isoformat") else str(row[3]),
+        }
+
+
+def ensure_admin_user(username: str, password_hash: str) -> bool:
+    """
+    Seed initial admin account into admin_users if the username does not exist yet.
+    Returns True if created, False if an existing account was preserved.
+    """
+    with get_connection() as cur:
+        if _db_type == "sqlite":
+            cur.execute("SELECT 1 FROM admin_users WHERE username = ?;", (username,))
+            if cur.fetchone():
+                return False
+            cur.execute(
+                "INSERT INTO admin_users (username, password_hash) VALUES (?, ?);",
+                (username, password_hash),
+            )
+            return True
+
+        cur.execute(
+            """
+            INSERT INTO admin_users (username, password_hash)
+            VALUES (%s, %s)
+            ON CONFLICT (username) DO NOTHING
+            RETURNING id;
+            """,
+            (username, password_hash),
+        )
+        return cur.fetchone() is not None

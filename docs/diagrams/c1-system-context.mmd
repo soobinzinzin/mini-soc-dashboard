@@ -1,41 +1,41 @@
 flowchart TB
     %% =========================================================================
-    %% C1: SƠ ĐỒ BỐI CẢNH HỆ THỐNG (SYSTEM CONTEXT DIAGRAM) - MINI-SOC SYSTEM
+    %% C1: SYSTEM CONTEXT DIAGRAM - MINI-SOC PLATFORM
     %% =========================================================================
 
-    subgraph Boundary_Users ["Người dùng & Vai trò"]
-        Admin(["<b>Quản trị viên / SOC Analyst</b><br/>[Person]<br/>Giám sát sự cố an ninh mạng qua bảng điều khiển,<br/>tiếp nhận thông báo cảnh báo tức thời"]):::personStyle
-        Attacker(["<b>Kẻ tấn công mô phỏng</b><br/>[Person (Môi trường Lab)]<br/>Phát động lưu lượng tấn công mạng"]):::personStyle
+    subgraph Boundary_Users ["Users & Actors"]
+        Admin(["<b>IT Administrator / SOC Analyst</b><br/>[Person]<br/>Monitors security incidents via dashboard,<br/>receives real-time Telegram alerts"]):::personStyle
+        Attacker(["<b>Simulated Attacker</b><br/>[Person (Lab Environment)]<br/>Generates multi-branch attack traffic"]):::personStyle
     end
 
-    subgraph Monitored_Branches ["Máy chủ chi nhánh được giám sát (lab)"]
-        Victims["<b>Máy chủ chi nhánh (victim-hq, victim-serverfarm, victim-dmz)</b><br/>[Ubuntu victim, SSH/HTTP]<br/>Hạ tầng chi nhánh mục tiêu trong môi trường lab"]:::externalStyle
+    subgraph Monitored_Branches ["Monitored Branch Hosts (Lab)"]
+        Victims["<b>Branch Hosts (victim-hq, victim-serverfarm, victim-dmz)</b><br/>[Ubuntu victim, SSH/HTTP]<br/>Target branch infrastructure in lab"]:::externalStyle
     end
 
-    subgraph Boundary_System ["Ranh giới Hệ thống Mini-SOC"]
-        MiniSOC["<b>Hệ thống Giám sát An ninh mạng Mini-SOC</b><br/>[Software System]<br/>Thu thập telemetry, phát hiện xâm nhập (Snort IDS),<br/>tương quan sự cố và trực quan hóa cảnh báo"]:::internalSystem
+    subgraph Boundary_System ["Mini-SOC System Boundary"]
+        MiniSOC["<b>Mini-SOC Network Security Monitoring Platform</b><br/>[Software System]<br/>Collects telemetry, detects intrusions (Snort IDS),<br/>correlates incidents and visualizes alerts"]:::internalSystem
     end
 
-    subgraph Boundary_External ["Hệ thống bên ngoài"]
-        Telegram["<b>Telegram Bot API</b><br/>[External System]<br/>Nền tảng nhắn tin đám mây gửi cảnh báo khẩn cấp"]:::externalStyle
+    subgraph Boundary_External ["External Systems"]
+        Telegram["<b>Telegram Bot API</b><br/>[External System]<br/>Cloud messaging platform for instant critical/high alerts"]:::externalStyle
     end
 
-    %% Các luồng dữ liệu và tương tác
-    Attacker -->|"Tấn công SYN scan / ICMP flood / SSH brute force [TCP/ICMP]"| Victims
-    MiniSOC -.->|"Giám sát lưu lượng mạng [Bắt gói tin promiscuous]"| Victims
-    Admin -->|"Truy cập bảng điều khiển, lọc sự cố [HTTP GET polling 5s]"| MiniSOC
-    MiniSOC -->|"Gửi cảnh báo critical/high [HTTPS] (đang tích hợp)"| Telegram
-    Telegram -->|"Đẩy thông báo sự cố [ứng dụng Telegram]"| Admin
+    %% Data flows & interactions
+    Attacker -->|"SYN scan / ICMP flood / SSH brute force [TCP/ICMP]"| Victims
+    MiniSOC -.->|"Sniffs network traffic [Promiscuous packet capture]"| Victims
+    Admin -->|"Views dashboard & filters incidents [HTTP GET polling 5s]"| MiniSOC
+    MiniSOC -->|"Sends critical/high alerts [HTTPS (Active)]"| Telegram
+    Telegram -->|"Pushes instant notifications [Telegram App]"| Admin
 
-    %% Bảng chú giải (Legend)
-    subgraph Legend ["Chú giải (Legend)"]
+    %% Legend
+    subgraph Legend ["Legend"]
         direction LR
-        L_Person(["Người dùng / Vai trò [Person]"]):::personStyle
-        L_Internal["Hệ thống nội bộ [System]"]:::internalSystem
-        L_External["Hệ thống ngoài / Máy chủ giám sát [External]"]:::externalStyle
+        L_Person(["User / Actor [Person]"]):::personStyle
+        L_Internal["Internal System [System]"]:::internalSystem
+        L_External["External System / Monitored Host [External]"]:::externalStyle
     end
 
-    %% Định nghĩa phong cách trực quan (C4 Styling)
+    %% C4 Styling
     classDef personStyle fill:#08427b,stroke:#052a4f,stroke-width:2px,color:#ffffff;
     classDef internalSystem fill:#1168bd,stroke:#0b4884,stroke-width:3px,color:#ffffff;
     classDef externalStyle fill:#888888,stroke:#555555,stroke-width:2px,color:#ffffff;

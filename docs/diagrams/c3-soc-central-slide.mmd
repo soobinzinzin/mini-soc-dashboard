@@ -1,0 +1,42 @@
+%%{init: {"flowchart": {"htmlLabels": true}, "themeVariables": {"fontSize": "17px"}}}%%
+flowchart LR
+    subgraph Callers ["Callers (net-central)"]
+        direction TB
+        Agents["<b>3 Shipper Agents</b><br/>agent-hq / serverfarm / dmz"]:::callerStyle
+        Dashboard["<b>soc-dashboard</b><br/>React 18 / Nginx (:5173)"]:::callerStyle
+    end
+
+    subgraph Central ["soc-central [FastAPI / Python 3.11]"]
+        direction TB
+        Ingest["<b>Ingestion API & Validator</b><br/>main.py (X-API-Key) + schemas.py"]:::componentStyle
+        Query["<b>Query API</b><br/>GET /incidents & /stats"]:::componentStyle
+        Corr["<b>Correlation Engine</b><br/>10s window + 5s Stale Closer"]:::componentStyle
+        DBAccess["<b>DB Access Layer</b><br/>db.py (psycopg2 Pool)"]:::componentStyle
+        Notifier["<b>Telegram Notifier</b><br/>Daemon Thread (<1ms)"]:::componentStyle
+        NotifDB["<b>Notification Log</b><br/>notifications_db.py"]:::componentStyle
+        Ingest -->|"Raw Alert"| DBAccess
+        Ingest -->|"Trigger"| Corr
+        Corr -->|"10s Match"| DBAccess
+        Corr -->|"Daemon Thread"| Notifier
+        Corr -->|"After send: log sent/failed"| NotifDB
+        NotifDB --> DBAccess
+        Query --> DBAccess
+    end
+
+    subgraph Targets ["Storage & External"]
+        direction TB
+        Postgres[("<b>soc-postgres</b><br/>PostgreSQL 15")]:::dbStyle
+        Telegram["<b>Telegram Bot API</b><br/>Cloud Messaging"]:::externalStyle
+    end
+
+    Agents -->|"POST /api/v1/telemetry"| Ingest
+    Dashboard -->|"GET 5s Polling"| Query
+    DBAccess <-->|"SQL 5432"| Postgres
+    Notifier -->|"HTTPS (Active)"| Telegram
+
+    classDef callerStyle fill:#388e3c,stroke:#1b5e20,stroke-width:2px,color:#ffffff;
+    classDef componentStyle fill:#1168bd,stroke:#0b4884,stroke-width:2px,color:#ffffff;
+    classDef dbStyle fill:#0288d1,stroke:#01579b,stroke-width:2px,color:#ffffff;
+    classDef externalStyle fill:#64748b,stroke:#475569,stroke-width:2px,color:#ffffff;
+    class Central boundaryStyle;
+    classDef boundaryStyle fill:#f8fafc,stroke:#1168bd,stroke-width:2px,stroke-dasharray: 5 5,color:#1168bd;

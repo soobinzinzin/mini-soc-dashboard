@@ -6,6 +6,7 @@ Includes retry logic, network fault-tolerance, and message formatting.
 """
 
 import os
+import html
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
@@ -74,15 +75,15 @@ def format_incident_message(incident: Dict[str, Any]) -> str:
     """
     severity = str(incident.get("severity") or "unknown").lower()
     icon = "🔴" if severity == "critical" else "🟠" if severity == "high" else "🟡"
-    severity_upper = severity.upper()
+    severity_upper = html.escape(severity.upper())
 
-    site = str(incident.get("site") or "Unknown").upper()
+    site = html.escape(str(incident.get("site") or "Unknown").upper())
     sid = incident.get("sid")
-    attack_name = get_attack_name(sid)
-    src_ip = incident.get("src_ip") or "N/A"
+    attack_name = html.escape(get_attack_name(sid))
+    src_ip = html.escape(str(incident.get("src_ip") or "N/A"))
     alert_count = incident.get("alert_count", 1)
     last_alert_at = incident.get("last_alert_at")
-    time_str = format_vietnam_time(last_alert_at)
+    time_str = html.escape(format_vietnam_time(last_alert_at))
 
     message = (
         f"🚨 {icon} <b>[{severity_upper}]</b> Cảnh báo an ninh mạng\n"
@@ -126,9 +127,9 @@ async def send_telegram_message(
         "parse_mode": "HTML"
     }
 
-    for attempt in range(1, max_retries + 1):
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        for attempt in range(1, max_retries + 1):
+            try:
                 response = await client.post(url, json=payload)
 
                 if response.status_code == 200:
@@ -147,13 +148,13 @@ async def send_telegram_message(
                     f"Telegram API 5xx server error (HTTP {response.status_code}) on attempt {attempt}/{max_retries}."
                 )
 
-        except (httpx.RequestError, Exception) as exc:
-            logger.warning(
-                f"Telegram request exception on attempt {attempt}/{max_retries}: {exc}"
-            )
+            except (httpx.RequestError, Exception) as exc:
+                logger.warning(
+                    f"Telegram request exception on attempt {attempt}/{max_retries}: {exc}"
+                )
 
-        if attempt < max_retries:
-            await asyncio.sleep(retry_delay)
+            if attempt < max_retries:
+                await asyncio.sleep(retry_delay)
 
     logger.error(f"Failed to send Telegram message after {max_retries} attempts.")
     return False

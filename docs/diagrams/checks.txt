@@ -11,19 +11,20 @@ Danh sach toan bo tap tin kien truc, so do nguon, anh xuat va tai lieu PDF:
 
 Tep nguon Mermaid (.mmd):
 e5d45e8652f8825d8942ac47317cd2c736e9b7d08b60c252e6c2fc7ff97545a0  c1-system-context.mmd (3,025 bytes)
-24310ad411b7b8e2fbdb03850348cae097bba8e92ec8b5a85d9ac774c20cc5e1  c2-container.mmd (4,876 bytes)
+24310ad411b7b8e2fbdb03850348cae097bba8e92ec8b5a85d9ac774c20cc5e1  c2-container.mmd (4,876 bytes) [Ban cu]
+d1d8b2cafd292eb325d8e483f6a3f0bd1a050d9f8cbc84456dfeb53f6d998cf1  c2-container.mmd (4,969 bytes) [Cap nhat nhan mang]
 aae91b85e0f93ee8075e692046ca8b06f4850b72731d9d9e976ffa4cd2cc3652  c3-soc-central.mmd (5,298 bytes)
 d647ad1b1f8f62e7e0cd84f781cb1393d376f0dbfc9ab552e29defe00443f93a  erd.mmd (3,368 bytes)
 
 Tep anh do hoa (.png):
 befb6a3b189cbc7f33cf966a552b56f4c91d7862a89d4721443c6971ca9c1f5e  c1-system-context.png (483,010 bytes, 3136x3892 px)
-09bc1829d58d8eb11edc66a96fa35487a3c463d2540ded6053264fd291e43079  c2-container.png (944,039 bytes, 3136x7788 px)
+cfc7ddc28f22950fa260094ba2dae989d8ca62f19db5e551d15da8155eae6019  c2-container.png (763,254 bytes, 3136x6800 px)
 13e512a08c2862400ff1642515605c32134cd84664a9469a885299ef590bbff1  c3-soc-central.png (846,047 bytes, 3136x7976 px)
 1ac23d569c5bbfa86448487b403808660e32532f67540bdf0c575abdac9601e3  erd.png (504,073 bytes, 3136x4412 px)
 
 Tep anh vector (.svg):
 6eb060386effac146d40636f2c3b695b87ff832299f698cac980f11f32b3de30  c1-system-context.svg (343,092 bytes)
-6ab6dca96149203d2b238eb1fb38a0f465a2bbd8d6c8bc769db991ace2601d90  c2-container.svg (333,441 bytes)
+dbc82b40d809341dec3136a52b9e04da55320243fbf346123863012d6d7f5065  c2-container.svg (333,586 bytes)
 219ed967d845e35606422a632f82f30e2e3aee9c5562f56925c84d65b34569f1  c3-soc-central.svg (240,866 bytes)
 e03250772c226da6cdd69365198c570c54878f1ec5c7bc9cc44bdaf41328dc3b  erd.svg (303,241 bytes)
 
@@ -43,7 +44,7 @@ a832a008c14fae8c30ad9b46656f077a72517df83617b83334997d8791723f52  render/page_2.
 Phuong phap xac dinh: Doc truc tiep byte header IHDR bang Python struct.unpack.
 
 c1-system-context.png: 3136 x 3892 px (chieu rong dat 3136 px >= 3000 px)
-c2-container.png:      3136 x 7788 px (chieu rong dat 3136 px >= 3000 px)
+c2-container.png:      3136 x 6800 px (chieu rong dat 3136 px >= 3000 px)
 c3-soc-central.png:    3136 x 7976 px (chieu rong dat 3136 px >= 3000 px)
 erd.png:               3136 x 4412 px (chieu rong dat 3136 px >= 3000 px)
 
@@ -171,4 +172,32 @@ So luong bang the hien tren erd.mmd: 5 bang. Ty le khop 100%.
 - Kiem tra central/notifier.py:
   + Khong import notifications_db.py.
   + Correlation Engine thuc hien goi ca send_telegram_message va insert_notification doc lap.
+
+8. KIEM TRA DOI CHIEU 5 LOI KIEN TRUC (a - e)
+-----------------------------------------------------------------------------
+- Muc a (Agent-X chi noi net-central, khong nam trong nhom mang site): DAT.
+  + Bang chung docker compose config: cac service agent-hq, agent-serverfarm, agent-dmz chi co duy nhat network net-central.
+  + Bang chung c2-container.mmd dong 20, 27, 34: Tieu de 3 subgraph site da doi thanh:
+    * Site HQ (Sensor va Log Forwarder) (dong 20)
+    * Site Server Farm (Sensor va Log Forwarder) (dong 27)
+    * Site DMZ (Sensor va Log Forwarder) (dong 34)
+  + Nhan mang duoc chuyen vao ben trong nhan cua tung sensor:
+    * sensor-hq co nhan [net-hq] (dong 22)
+    * sensor-serverfarm co nhan [net-serverfarm] (dong 29)
+    * sensor-dmz co nhan [net-dmz] (dong 36)
+  + Dong 54-56: 3 mui ten mang Agent_* -->|"HTTP POST alert"| Central chi noi ve soc-central tren net-central. Khong co ket noi mang vao site.
+- Muc b (victim-hq, victim-serverfarm, victim-dmz nam NGOAI ranh gioi Mini-SOC va to xam): DAT.
+  + c2-container.mmd dong 7-12: nam trong Lab_Environment ngoai ranh gioi MiniSOC_Boundary (dong 15-57).
+  + c2-container.mmd dong 90: to mau xam fill:#888888.
+- Muc c (Nhan tan cong tren sensor khop attacker/demo_traffic.sh): DAT.
+  + c2-container.mmd dong 75: "SYN Port Scan" (khop nmap -sS site HQ).
+  + c2-container.mmd dong 76: "ICMP Flood" (khop ping -f site Server Farm).
+  + c2-container.mmd dong 77: "SSH Brute Force" (khop hydra site DMZ).
+- Muc d (Notifier khong goi notifications_db truc tiep, Correlation Engine goi ca hai): DAT.
+  + central/notifier.py khong import notifications_db.
+  + central/correlation.py dong 49, 55, 64, 65 goi insert_notification truc tiep.
+  + c3-soc-central.mmd dong 52-55: hai module doc lap.
+- Muc e (Nhan luong gui Telegram khop code): DAT.
+  + central/correlation.py dong 10 (import threading), dong 88 (threading.Thread daemon=True).
+  + c3-soc-central.mmd dong 52: nhan [Daemon Thread / Async Dispatch].
 =============================================================================

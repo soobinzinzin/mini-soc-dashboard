@@ -1,0 +1,23 @@
+%%{init: {"flowchart": {"htmlLabels": true}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    Attacker(["<b>Simulated Attacker</b><br/>[Kali Linux Lab]"]):::personStyle
+    Victims["<b>3 Branch Hosts</b><br/>victim-hq / serverfarm / dmz"]:::externalStyle
+
+    subgraph Boundary_System ["Mini-SOC Platform Boundary"]
+        MiniSOC["<b>Mini-SOC Platform</b><br/>Snort Sensors + Python Agents +<br/>FastAPI Correlation + PostgreSQL + React UI"]:::internalSystem
+    end
+
+    Admin(["<b>SMB IT Admin</b><br/>[SOC Analyst]"]):::personStyle
+    Telegram["<b>Telegram Bot API</b><br/>[Cloud Messaging]"]:::externalStyle
+
+    Attacker -->|"SYN Scan / ICMP / SSH"| Victims
+    MiniSOC -.->|"Snort Promiscuous Capture"| Victims
+    MiniSOC -->|"HTTPS (Active)"| Telegram
+    Telegram -->|"Mobile Push Alert"| Admin
+    Admin -->|"HTTP GET Polling 5s"| MiniSOC
+
+    classDef personStyle fill:#08427b,stroke:#052a4f,stroke-width:2px,color:#ffffff;
+    classDef internalSystem fill:#1168bd,stroke:#0b4884,stroke-width:3px,color:#ffffff;
+    classDef externalStyle fill:#64748b,stroke:#475569,stroke-width:2px,color:#ffffff;
+    classDef boundaryStyle fill:#f8fafc,stroke:#1168bd,stroke-width:2px,stroke-dasharray: 5 5,color:#1168bd;
+    class Boundary_System boundaryStyle;

@@ -116,6 +116,13 @@ services:
       - DATABASE_URL=postgresql://minisoc:${POSTGRES_PASSWORD}@soc-postgres:5432/minisoc
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - INGEST_API_KEY=${INGEST_API_KEY:-minisoc-lab-key}
+      - DASHBOARD_ORIGIN=${DASHBOARD_ORIGIN:-http://localhost:5173,http://127.0.0.1:5173}
+      - ALLOW_TELEMETRY_TRUNCATE=${ALLOW_TELEMETRY_TRUNCATE:-false}
+      - DASHBOARD_AUTH_ENABLED=${DASHBOARD_AUTH_ENABLED:-true}
+      - DASHBOARD_ADMIN_USER=${DASHBOARD_ADMIN_USER:-admin}
+      - DASHBOARD_ADMIN_PASSWORD=${DASHBOARD_ADMIN_PASSWORD:-MiniSOC@Admin2026}
+      - DASHBOARD_JWT_SECRET=${DASHBOARD_JWT_SECRET:-minisoc-jwt-dev-secret-change-in-prod}
     depends_on:
       postgres:
         condition: service_healthy
@@ -132,6 +139,7 @@ services:
       - SENSOR_ID=sensor-hq
       - SENSOR_SITE=hq
       - ALERT_FILE=/var/log/snort/alert
+      - INGEST_API_KEY=${INGEST_API_KEY:-minisoc-lab-key}
     volumes:
       - ./logs/hq:/var/log/snort:ro
     depends_on:
@@ -148,6 +156,7 @@ services:
       - SENSOR_ID=sensor-serverfarm
       - SENSOR_SITE=serverfarm
       - ALERT_FILE=/var/log/snort/alert
+      - INGEST_API_KEY=${INGEST_API_KEY:-minisoc-lab-key}
     volumes:
       - ./logs/serverfarm:/var/log/snort:ro
     depends_on:
@@ -164,6 +173,7 @@ services:
       - SENSOR_ID=sensor-dmz
       - SENSOR_SITE=dmz
       - ALERT_FILE=/var/log/snort/alert
+      - INGEST_API_KEY=${INGEST_API_KEY:-minisoc-lab-key}
     volumes:
       - ./logs/dmz:/var/log/snort:ro
     depends_on:

@@ -27,6 +27,9 @@ from main import (
 class TestCentralDatabase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Isolate unit tests from container runtime env vars
+        os.environ["INGEST_API_KEY"] = ""
+        os.environ["ALLOW_TELEMETRY_TRUNCATE"] = "false"
         # Configure db module to use SQLite in-memory database
         db.init_db("sqlite:///:memory:")
         # Create schema for testing
@@ -283,11 +286,20 @@ class TestCentralDatabase(unittest.TestCase):
         self.assertEqual(stats.total_received, 1)
         self.assertEqual(stats.by_site, {"hq": 1})
 
-        # 5. Clear telemetry
-        clear_res = clear_telemetry()
-        self.assertEqual(clear_res["status"], "success")
-        self.assertEqual(clear_res["cleared_records"], 1)
-        self.assertEqual(get_telemetry_stats().total_received, 0)
+        # 5. Clear telemetry is blocked (403) unless ALLOW_TELEMETRY_TRUNCATE=true
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as ctx:
+            clear_telemetry()
+        self.assertEqual(ctx.exception.status_code, 403)
+
+        os.environ["ALLOW_TELEMETRY_TRUNCATE"] = "true"
+        try:
+            clear_res = clear_telemetry()
+            self.assertEqual(clear_res["status"], "success")
+            self.assertEqual(clear_res["cleared_records"], 1)
+            self.assertEqual(get_telemetry_stats().total_received, 0)
+        finally:
+            os.environ.pop("ALLOW_TELEMETRY_TRUNCATE", None)
 
     def test_08_ingest_telemetry_deduplication_same_telemetry_id(self):
         """Verify calling ingest_telemetry twice with identical telemetry_id results in exactly 1 row in raw_alerts."""
@@ -325,6 +337,60 @@ class TestCentralDatabase(unittest.TestCase):
         alerts = db.get_raw_alerts(limit=10)
         self.assertEqual(len(alerts), 1)
         self.assertEqual(alerts[0]["telemetry_id"], fixed_id)
+
+    def test_09_security_controls(self):
+        """Verify API key guard (401) and Pydantic strict IP/site validation."""
+        from unittest.mock import patch
+        from fastapi import HTTPException
+        from pydantic import ValidationError
+
+        valid_payload = TelemetryPayload(
+            timestamp="2026-10-04T08:00:00Z",
+            sensor_id="sensor-hq",
+            site="hq",
+            sid=1000002,
+            signature="TCP SYN Port Scan Detected",
+            protocol="TCP",
+            src_ip="172.20.0.3",
+            dst_ip="172.20.0.2",
+            raw_log="test"
+        )
+
+        with patch.dict(os.environ, {"INGEST_API_KEY": "secret-lab-token"}):
+            with self.assertRaises(HTTPException) as ctx_missing:
+                ingest_telemetry(valid_payload, x_api_key=None)
+            self.assertEqual(ctx_missing.exception.status_code, 401)
+
+            with self.assertRaises(HTTPException) as ctx_wrong:
+                ingest_telemetry(valid_payload, x_api_key="wrong-token")
+            self.assertEqual(ctx_wrong.exception.status_code, 401)
+
+            ok_res = ingest_telemetry(valid_payload, x_api_key="secret-lab-token")
+            self.assertEqual(ok_res.status, "success")
+
+        with self.assertRaises(ValidationError):
+            TelemetryPayload(
+                timestamp="2026-10-04T08:00:00Z",
+                sensor_id="sensor-hq",
+                site="hq",
+                sid=1000002,
+                signature="Invalid IP test",
+                protocol="TCP",
+                src_ip="999.999.999.999",
+                dst_ip="172.20.0.2"
+            )
+
+        with self.assertRaises(ValidationError):
+            TelemetryPayload(
+                timestamp="2026-10-04T08:00:00Z",
+                sensor_id="sensor-hq",
+                site="<script>alert(1)</script>",
+                sid=1000002,
+                signature="HTML injection site test",
+                protocol="TCP",
+                src_ip="172.20.0.3",
+                dst_ip="172.20.0.2"
+            )
 
 
 if __name__ == "__main__":

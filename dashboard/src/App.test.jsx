@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import React from 'react';
 import App, {
   getAlertName,
@@ -78,9 +78,12 @@ describe('3. Timestamp Formatting (formatTimestamp)', () => {
 describe('4. Error Handling UI (Mock Fetch Failure)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.sessionStorage.setItem('minisoc_token', 'test-jwt-token');
+    window.sessionStorage.setItem('minisoc_user', 'admin');
   });
 
   afterEach(() => {
+    window.sessionStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -113,5 +116,197 @@ describe('4. Error Handling UI (Mock Fetch Failure)', () => {
       expect(banner).toBeDefined();
       expect(banner.textContent).toContain('Lỗi tải incidents: HTTP 500');
     });
+  });
+});
+
+describe('5. Search, Severity Filter & Polling Controls', () => {
+  const sampleIncidents = [
+    {
+      id: 101,
+      site: 'dmz',
+      sid: 1000003,
+      src_ip: '172.19.0.3',
+      severity: 'critical',
+      alert_count: 2,
+      status: 'open',
+      last_alert_at: '2026-11-27T06:00:00Z',
+    },
+    {
+      id: 102,
+      site: 'hq',
+      sid: 1000002,
+      src_ip: '172.20.0.3',
+      severity: 'high',
+      alert_count: 1,
+      status: 'closed',
+      last_alert_at: '2026-11-27T05:59:00Z',
+    },
+  ];
+  const sampleStats = {
+    total_incidents: 2,
+    by_severity: { critical: 1, high: 1 },
+    by_status: { open: 1, closed: 1 },
+  };
+
+  beforeEach(() => {
+    window.sessionStorage.setItem('minisoc_token', 'test-jwt-token');
+    window.sessionStorage.setItem('minisoc_user', 'admin');
+    global.fetch = vi.fn().mockImplementation((url) => {
+      const data = String(url).includes('/stats') ? sampleStats : sampleIncidents;
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(data),
+      });
+    });
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('filters incidents by search query and severity select', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('172.19.0.3')).toBeDefined();
+      expect(screen.getByText('172.20.0.3')).toBeDefined();
+    });
+
+    const searchInput = screen.getByLabelText('Tìm kiếm sự cố');
+    fireEvent.change(searchInput, { target: { value: '172.20.0.3' } });
+    expect(screen.queryByText('172.19.0.3')).toBeNull();
+    expect(screen.getByText('172.20.0.3')).toBeDefined();
+
+    fireEvent.change(searchInput, { target: { value: '' } });
+    const sevSelect = screen.getByLabelText('Mức độ:');
+    fireEvent.change(sevSelect, { target: { value: 'critical' } });
+    expect(screen.getByText('172.19.0.3')).toBeDefined();
+    expect(screen.queryByText('172.20.0.3')).toBeNull();
+  });
+
+  it('toggles polling pause button state', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('172.19.0.3')).toBeDefined();
+    });
+    const pauseBtn = screen.getByRole('button', { name: /Tạm dừng/i });
+    expect(pauseBtn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(pauseBtn);
+    const resumeBtn = screen.getByRole('button', { name: /Tiếp tục/i });
+    expect(resumeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Đã tạm dừng')).toBeDefined();
+  });
+});
+
+describe('6. Admin Authentication Flow', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('renders admin login portal when no JWT session exists', () => {
+    global.fetch = vi.fn();
+    render(<App />);
+    expect(screen.getByText('Mini-SOC Admin Portal')).toBeDefined();
+    expect(screen.getByLabelText('Tên đăng nhập')).toBeDefined();
+    expect(screen.getByLabelText('Mật khẩu')).toBeDefined();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('shows error banner when login credentials fail (HTTP 401)', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve({ detail: 'Invalid username or password' }),
+    });
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Tên đăng nhập'), {
+      target: { value: 'admin' },
+    });
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
+      target: { value: 'wrong' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/i }));
+
+    await waitFor(() => {
+      const alertBanner = screen.getByRole('alert');
+      expect(alertBanner.textContent).toContain('Sai tên đăng nhập hoặc mật khẩu');
+    });
+  });
+
+  it('authenticates, attaches Bearer token, and supports logout', async () => {
+    global.fetch = vi.fn().mockImplementation((url) => {
+      const u = String(url);
+      if (u.includes('/api/v1/auth/login')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              access_token: 'jwt-abc-123',
+              token_type: 'bearer',
+              username: 'admin',
+              expires_in: 28800,
+            }),
+        });
+      }
+      const data = u.includes('/stats')
+        ? { total_incidents: 0, by_severity: {}, by_status: {} }
+        : [];
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(data),
+      });
+    });
+
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Tên đăng nhập'), {
+      target: { value: 'admin' },
+    });
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
+      target: { value: 'MiniSOC@Admin2026' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Đăng nhập/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Mini-SOC Incident Management')).toBeDefined();
+      expect(screen.getByText('Admin: admin')).toBeDefined();
+    });
+
+    expect(window.sessionStorage.getItem('minisoc_token')).toBe('jwt-abc-123');
+    const incidentCall = global.fetch.mock.calls.find(([u]) =>
+      String(u).includes('/api/v1/incidents?')
+    );
+    expect(incidentCall[1]?.headers?.Authorization).toBe('Bearer jwt-abc-123');
+
+    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Mini-SOC Admin Portal')).toBeDefined();
+    });
+    expect(window.sessionStorage.getItem('minisoc_token')).toBeNull();
+  });
+
+  it('redirects back to login when incident API returns HTTP 401', async () => {
+    window.sessionStorage.setItem('minisoc_token', 'expired-jwt');
+    window.sessionStorage.setItem('minisoc_user', 'admin');
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('Mini-SOC Admin Portal')).toBeDefined();
+      expect(screen.getByRole('alert').textContent).toContain('hết hạn');
+    });
+    expect(window.sessionStorage.getItem('minisoc_token')).toBeNull();
   });
 });

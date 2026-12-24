@@ -1,10 +1,10 @@
 %%{init: {"flowchart": {"htmlLabels": true}, "themeVariables": {"fontSize": "30px"}}}%%
 flowchart TB
-    subgraph Lab_Environment ["Môi trường Lab và Chi nhánh được giám sát"]
+    subgraph Lab_Environment ["Lab Environment & Monitored Branches"]
         direction TB
         Attacker["<b>attacker</b><br/>[Kali Linux, nmap/hydra/ping]"]:::externalStyle
 
-        subgraph Monitored_Branches ["Máy chủ chi nhánh được giám sát (lab)"]
+        subgraph Monitored_Branches ["Monitored Branch Hosts (Lab)"]
             direction LR
             Victim_HQ["<b>victim-hq</b><br/>[Ubuntu victim / SSH, HTTP]"]:::externalStyle
             Victim_SF["<b>victim-serverfarm</b><br/>[Ubuntu victim / SSH, HTTP]"]:::externalStyle
@@ -12,34 +12,34 @@ flowchart TB
         end
     end
 
-    subgraph MiniSOC_Boundary ["Ranh giới Hệ thống Mini-SOC"]
+    subgraph MiniSOC_Boundary ["Mini-SOC System Boundary"]
         direction TB
 
-        subgraph Sites_Layer ["Tầng thu thập & Chuyển tiếp (Sensor & Agent)"]
+        subgraph Sites_Layer ["Collection & Forwarding Layer (Sensors & Agents)"]
             direction LR
-            subgraph Site_HQ ["Site HQ [net-hq]"]
+            subgraph Site_HQ ["Site HQ (Sensor & Log Forwarder)"]
                 direction TB
-                Sensor_HQ["<b>sensor-hq</b><br/>[Snort 2.9]"]:::sensorStyle
+                Sensor_HQ["<b>sensor-hq</b><br/>[Snort 2.9]<br/>[net-hq]"]:::sensorStyle
                 Agent_HQ["<b>agent-hq</b><br/>[Python agent]"]:::agentStyle
                 Sensor_HQ -->|"bind mount ./logs/hq :ro"| Agent_HQ
             end
 
-            subgraph Site_SF ["Site Server Farm [net-serverfarm]"]
+            subgraph Site_SF ["Site Server Farm (Sensor & Log Forwarder)"]
                 direction TB
-                Sensor_SF["<b>sensor-serverfarm</b><br/>[Snort 2.9]"]:::sensorStyle
+                Sensor_SF["<b>sensor-serverfarm</b><br/>[Snort 2.9]<br/>[net-serverfarm]"]:::sensorStyle
                 Agent_SF["<b>agent-serverfarm</b><br/>[Python agent]"]:::agentStyle
                 Sensor_SF -->|"bind mount ./logs/serverfarm :ro"| Agent_SF
             end
 
-            subgraph Site_DMZ ["Site DMZ [net-dmz]"]
+            subgraph Site_DMZ ["Site DMZ (Sensor & Log Forwarder)"]
                 direction TB
-                Sensor_DMZ["<b>sensor-dmz</b><br/>[Snort 2.9]"]:::sensorStyle
+                Sensor_DMZ["<b>sensor-dmz</b><br/>[Snort 2.9]<br/>[net-dmz]"]:::sensorStyle
                 Agent_DMZ["<b>agent-dmz</b><br/>[Python agent]"]:::agentStyle
                 Sensor_DMZ -->|"bind mount ./logs/dmz :ro"| Agent_DMZ
             end
         end
 
-        subgraph Central_Layer ["Tầng Trung tâm Central (net-central)"]
+        subgraph Central_Layer ["Central Management Layer (net-central)"]
             direction TB
             Central["<b>soc-central</b><br/>[Python 3.11 / FastAPI - Ingestion & Correlation]"]:::centralStyle
             subgraph Central_Sides [" "]
@@ -56,35 +56,35 @@ flowchart TB
         Agent_DMZ -->|"HTTP POST alert"| Central
     end
 
-    subgraph Management_Layer ["Quản trị & Thông báo"]
+    subgraph Management_Layer ["Management & Notifications"]
         direction LR
-        Admin(["<b>Quản trị viên / SOC Analyst</b><br/>[Person]"]):::personStyle
+        Admin(["<b>IT Administrator / SOC Analyst</b><br/>[Person]"]):::personStyle
         Telegram["<b>Telegram Bot API</b><br/>[External Service]"]:::externalStyle
     end
 
-    subgraph Legend ["Chú giải (Legend)"]
+    subgraph Legend ["Legend"]
         direction LR
-        L_Person(["Người dùng [Person]"]):::personStyle
-        L_Ext["Thực thể ngoài / Lab [External]"]:::externalStyle
-        L_Central["Khối Central [Core]"]:::centralStyle
-        L_Sensor["Cảm biến & Thu thập [Sensor/Agent]"]:::sensorStyle
-        L_DB[("Cơ sở dữ liệu [Database]")]:::dbStyle
+        L_Person(["User [Person]"]):::personStyle
+        L_Ext["External Entity / Lab Host [External]"]:::externalStyle
+        L_Central["Central Core [Core]"]:::centralStyle
+        L_Sensor["Sensor & Agent [Sensor/Agent]"]:::sensorStyle
+        L_DB[("Database [PostgreSQL]")]:::dbStyle
     end
 
-    %% Tầng 1: Attacker -> 3 Victim
+    %% Layer 1: Attacker -> 3 Victims
     Attacker -->|"SYN Port Scan"| Victim_HQ
     Attacker -->|"ICMP Flood"| Victim_SF
     Attacker -->|"SSH Brute Force"| Victim_DMZ
 
-    %% Tầng 1 xuống Tầng 2: Mũi tên nét đứt Sensor -> Victim
-    Victim_HQ -.->|"Bắt gói promiscuous"| Sensor_HQ
-    Victim_SF -.->|"Bắt gói promiscuous"| Sensor_SF
-    Victim_DMZ -.->|"Bắt gói promiscuous"| Sensor_DMZ
+    %% Dashed sniffing arrows: Victim -> Sensor
+    Victim_HQ -.->|"Promiscuous capture"| Sensor_HQ
+    Victim_SF -.->|"Promiscuous capture"| Sensor_SF
+    Victim_DMZ -.->|"Promiscuous capture"| Sensor_DMZ
 
-    %% Tầng 3 xuống Tầng 4
+    %% Layer 3 to Layer 4
     Dashboard -->|"HTTP :5173"| Admin
-    Central -->|"HTTPS (đang tích hợp)"| Telegram
-    Telegram -->|"Đẩy cảnh báo"| Admin
+    Central -->|"HTTPS (Active)"| Telegram
+    Telegram -->|"Push alert"| Admin
 
     classDef personStyle fill:#08427b,stroke:#052a4f,stroke-width:2px,color:#ffffff;
     classDef externalStyle fill:#888888,stroke:#555555,stroke-width:2px,color:#ffffff;

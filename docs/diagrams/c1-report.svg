@@ -1,0 +1,81 @@
+<svg viewBox="0 0 1020 550" width="1020" height="550" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', Arial, sans-serif">
+  <rect width="1020" height="550" fill="#ffffff"/>
+  
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#15803d"/>
+    </marker>
+  </defs>
+
+  <text x="510" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">C1 System Context: Mini-SOC Network Security Monitoring Platform</text>
+
+  <rect x="25" y="52" width="235" height="88" rx="24" fill="#475569" stroke="#334155" stroke-width="2"/>
+<text x="142.5" y="73.0" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">Simulated Attacker</text>
+<text x="142.5" y="91.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Actor: Lab Simulation]</text>
+<text x="142.5" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Generates nmap SYN scans, ICMP</text>
+<text x="142.5" y="127.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">floods &amp; Hydra SSH brute force</text>
+  <rect x="735" y="52" width="260" height="88" rx="24" fill="#08427b" stroke="#052a4f" stroke-width="2"/>
+<text x="865.0" y="73.0" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">SMB IT Administrator</text>
+<text x="865.0" y="91.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Person: SOC Operator]</text>
+<text x="865.0" y="109.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Monitors incidents on Web UI &amp;</text>
+<text x="865.0" y="127.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">receives critical/high Telegram alerts</text>
+
+  <rect x="335" y="198" width="320" height="192" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="7 5"/>
+  <text x="495" y="220" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">Mini-SOC System Boundary</text>
+
+  <rect x="25" y="240" width="200" height="108" rx="8" fill="#64748b" stroke="#475569" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="125.0" y="271.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Monitored Branch Hosts</text>
+<text x="125.0" y="289.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[Lab Victims: 3 Subnets]</text>
+<text x="125.0" y="307.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">victim-hq, victim-serverfarm,</text>
+<text x="125.0" y="325.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">victim-dmz (SSH / HTTP)</text>
+  <rect x="353" y="235" width="284" height="134" rx="10" fill="#1168bd" stroke="#0b4884" stroke-width="2"/>
+<text x="495.0" y="270.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Mini-SOC Platform</text>
+<text x="495.0" y="288.0" text-anchor="middle" font-size="12" font-weight="400" fill="#ffffff">[Software System: 9 Containers]</text>
+<text x="495.0" y="306.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Snort 2.9 Sensors, Python Agents,</text>
+<text x="495.0" y="324.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">FastAPI 10s Correlation Engine,</text>
+<text x="495.0" y="342.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">PostgreSQL 15 &amp; React Web UI</text>
+  <rect x="765" y="240" width="225" height="108" rx="8" fill="#64748b" stroke="#475569" stroke-width="2"/>
+<text x="877.5" y="271.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Telegram Bot API</text>
+<text x="877.5" y="289.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">[External Cloud Service]</text>
+<text x="877.5" y="307.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">Receives critical/high alert</text>
+<text x="877.5" y="325.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#ffffff">payloads via api.telegram.org</text>
+
+  <path d="M 125 140 L 125 240" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="42.2" y="179.0" width="165.5" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+<text x="125.0" y="194.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">TCP/ICMP Attack Traffic</text>
+
+  <path d="M 225 294 L 353 294" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arr-blue)"/>
+  <rect x="218.8" y="255.0" width="126.5" height="22" rx="4" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="282.0" y="270.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">Promiscuous Sniff</text>
+
+  <path d="M 735 96 L 495 96 L 495 235" fill="none" stroke="#08427b" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="466.0" y="129.0" width="198.0" height="22" rx="4" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="565.0" y="144.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#08427b">HTTP GET Polling (5s, :5173)</text>
+
+  <path d="M 637 294 L 765 294" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="654.5" y="255.0" width="107.0" height="22" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="708.0" y="270.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">HTTPS (Active)</text>
+
+  <path d="M 875 240 L 875 140" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="811.8" y="179.0" width="126.5" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+<text x="875.0" y="194.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">Mobile Push Alert</text>
+
+  <rect x="140" y="425" width="740" height="92" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="160" y="450" font-size="13" font-weight="700" fill="#0f172a">Legend (C4 Notation)</text>
+  <rect x="160" y="466" width="24" height="18" rx="7" fill="#08427b"/>
+  <text x="193" y="480" font-size="12.5" fill="#1e293b">Human User / Operator [Person]</text>
+  <rect x="415" y="466" width="24" height="18" rx="4" fill="#1168bd"/>
+  <text x="448" y="480" font-size="12.5" fill="#1e293b">Internal Software System</text>
+  <rect x="645" y="466" width="24" height="18" rx="4" fill="#64748b"/>
+  <text x="678" y="480" font-size="12.5" fill="#1e293b">External System / Lab Host</text>
+  <line x1="160" y1="502" x2="200" y2="502" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5 3"/>
+  <text x="210" y="506" font-size="12" fill="#475569">Passive packet capture (shared Docker netns)</text>
+  <line x1="495" y1="502" x2="535" y2="502" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="545" y="506" font-size="12" fill="#475569">System Security &amp; Trust Boundary</text>
+</svg>

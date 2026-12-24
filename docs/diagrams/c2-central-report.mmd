@@ -1,0 +1,37 @@
+%%{init: {"flowchart": {"htmlLabels": true, "nodeSpacing": 34, "rankSpacing": 52}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    Agents["<b>3 Product Shipper Agents</b><br/>agent-hq / serverfarm / dmz<br/>[net-central]"]:::agentStyle
+
+    subgraph CentralNet ["Product Central Management Tier (3 Containers on net-central)"]
+        direction TB
+        Central["<b>soc-central</b><br/>[Python 3.11 / FastAPI :8000]<br/>Ingestion, 10s Correlation, Daemon Notifier"]:::centralStyle
+        subgraph DataUI ["Storage & Web Interface"]
+            direction LR
+            DB[("<b>soc-postgres</b><br/>[PostgreSQL 15 Alpine]<br/>5 Tables · pgdata")]:::dbStyle
+            UI["<b>soc-dashboard</b><br/>[React 18 + Vite / Nginx :5173]<br/>Security Headers + 5s Poll"]:::dashboardStyle
+        end
+        Central <-->|"Parameterized SQL :5432"| DB
+        UI -->|"HTTP GET /incidents & /stats"| Central
+    end
+
+    subgraph ExternalOps ["External Cloud Service & Human Operator"]
+        direction TB
+        TG["<b>Telegram Bot API</b><br/>[External Cloud Service]<br/>api.telegram.org"]:::externalStyle
+        Admin(["<b>SMB IT Administrator</b><br/>[SOC Operator]<br/>Browser + Mobile Telegram"]):::personStyle
+        TG -->|"Push Alert"| Admin
+    end
+
+    Agents -->|"HTTP POST + X-API-Key"| Central
+    Central -->|"HTTPS (Active, critical/high)"| TG
+    UI -->|"HTTP :5173"| Admin
+
+    classDef personStyle fill:#08427b,stroke:#052a4f,stroke-width:2px,color:#ffffff;
+    classDef externalStyle fill:#64748b,stroke:#475569,stroke-width:2px,color:#ffffff;
+    classDef agentStyle fill:#2e7d32,stroke:#1b5e20,stroke-width:2px,color:#ffffff;
+    classDef centralStyle fill:#1168bd,stroke:#0b4884,stroke-width:2px,color:#ffffff;
+    classDef dashboardStyle fill:#1d4ed8,stroke:#1e3a8a,stroke-width:2px,color:#ffffff;
+    classDef dbStyle fill:#0284c7,stroke:#0369a1,stroke-width:2px,color:#ffffff;
+    classDef centralBox fill:#eff6ff,stroke:#1168bd,stroke-width:2.5px,color:#1e3a8a;
+    classDef extBox fill:#f8fafc,stroke:#64748b,stroke-width:1.5px,stroke-dasharray: 5 5,color:#334155;
+    class CentralNet centralBox;
+    class ExternalOps,DataUI extBox;

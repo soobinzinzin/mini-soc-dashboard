@@ -1,0 +1,21 @@
+%%{init: {"flowchart": {"htmlLabels": true}, "themeVariables": {"fontSize": "16px"}}}%%
+flowchart LR
+    subgraph Col1 ["Ingestion Tables"]
+        direction TB
+        Sensors["<b>sensors</b><br/>• sensor_id (TEXT PK)<br/>• site (TEXT)<br/>• first_seen, last_seen"]:::tblStyle
+        RawAlerts["<b>raw_alerts</b><br/>• telemetry_id (UUID PK)<br/>• sensor_id (FK -> sensors)<br/>• site, gid, sid, rev, priority<br/>• protocol, src_ip (INET), dst_ip (INET)<br/>• raw_log, alert_timestamp, received_at"]:::tblStyle
+        Sensors -->|"1 : N (sensor_id)"| RawAlerts
+    end
+
+    subgraph Col2 ["Correlation & Ops Tables"]
+        direction TB
+        Incidents["<b>incidents</b><br/>• id (BIGSERIAL PK)<br/>• site, sid, src_ip, severity<br/>• alert_count, status (open/closed)<br/>• first_alert_at, last_alert_at<br/>• Partial Index: status = 'open'"]:::tblStyle
+        Notifications["<b>notifications</b><br/>• id (BIGSERIAL PK)<br/>• incident_id (FK -> incidents.id)<br/>• channel (telegram)<br/>• sent_at, status (sent/failed)"]:::tblStyle
+        AdminUsers["<b>admin_users</b> (RBAC Reserved)<br/>• id (BIGSERIAL PK)<br/>• username (UNIQUE), password_hash"]:::mutedStyle
+        Incidents -->|"1 : N (incident_id)"| Notifications
+    end
+
+    RawAlerts -.->|"10s Sliding Window<br/>(site, sid, src_ip)"| Incidents
+
+    classDef tblStyle fill:#0f172a,stroke:#0288d1,stroke-width:2px,color:#f8fafc;
+    classDef mutedStyle fill:#334155,stroke:#64748b,stroke-width:2px,color:#e2e8f0;

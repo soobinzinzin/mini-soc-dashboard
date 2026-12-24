@@ -1,0 +1,54 @@
+%%{init: {"flowchart": {"htmlLabels": true, "nodeSpacing": 28, "rankSpacing": 44}, "themeVariables": {"fontSize": "18px"}}}%%
+flowchart TB
+    subgraph Callers ["External Callers (net-central)"]
+        direction LR
+        Agents["<b>3 Shipper Agents</b><br/>agent-hq / serverfarm / dmz"]:::callerStyle
+        Dashboard["<b>soc-dashboard</b><br/>React 18 / Nginx (:5173)"]:::callerStyle
+    end
+
+    subgraph Central ["soc-central Container Internals [Python 3.11 / FastAPI]"]
+        direction TB
+        subgraph TopPipe ["Ingestion and Correlation Path"]
+            direction LR
+            Ingest["<b>Ingestion Endpoint</b><br/>main.py + security guard<br/>X-API-Key & DELETE 403"]:::componentStyle
+            Validator["<b>Pydantic Validator</b><br/>schemas.py (v2)<br/>IPv4/IPv6 & batch <= 500"]:::componentStyle
+            Corr["<b>Correlation Engine</b><br/>correlation.py<br/>10s sliding window<br/>5s Stale Closer task"]:::componentStyle
+            Ingest -->|"2. Validate"| Validator
+            Validator -->|"3. Trigger"| Corr
+        end
+
+        subgraph BottomPipe ["Data Access, Query & Non-Blocking Alert Path"]
+            direction LR
+            Query["<b>Query API</b><br/>GET /incidents, /stats,<br/>/telemetry, /health"]:::componentStyle
+            DBAccess["<b>DB Access Layer</b><br/>db.py (psycopg2 Pool 1-10)<br/>ON CONFLICT DO NOTHING"]:::componentStyle
+            NotifDB["<b>Notification Log</b><br/>notifications_db.py<br/>Audit sent / failed"]:::componentStyle
+            Notifier["<b>Telegram Notifier</b><br/>notifier.py (html.escape)<br/>Daemon thread (&lt; 1 ms)"]:::componentStyle
+            Query --> DBAccess
+            NotifDB -->|"Log status"| DBAccess
+        end
+
+        Ingest -->|"3a. Save raw_alert"| DBAccess
+        Corr -->|"4. Match 10s open incident"| DBAccess
+        Corr -->|"5. New critical/high"| Notifier
+        Corr -->|"6. Record dispatch"| NotifDB
+    end
+
+    subgraph Targets ["Storage & External Messaging"]
+        direction LR
+        Postgres[("<b>soc-postgres</b><br/>PostgreSQL 15<br/>5 relational tables")]:::dbStyle
+        Telegram["<b>Telegram Bot API</b><br/>Cloud Messaging<br/>HTTPS Active (3x 5xx retry)"]:::externalStyle
+    end
+
+    Agents -->|"1. POST /api/v1/telemetry"| Ingest
+    Dashboard -->|"GET polling 5s"| Query
+    DBAccess <-->|"SQL TCP 5432"| Postgres
+    Notifier -->|"HTTPS POST sendMessage"| Telegram
+
+    classDef callerStyle fill:#2e7d32,stroke:#1b5e20,stroke-width:2px,color:#ffffff;
+    classDef componentStyle fill:#1168bd,stroke:#0b4884,stroke-width:2px,color:#ffffff;
+    classDef dbStyle fill:#0284c7,stroke:#0369a1,stroke-width:2px,color:#ffffff;
+    classDef externalStyle fill:#64748b,stroke:#475569,stroke-width:2px,color:#ffffff;
+    classDef centralBox fill:#f8fafc,stroke:#1168bd,stroke-width:2.5px,stroke-dasharray: 5 5,color:#1e3a8a;
+    classDef innerBox fill:#ffffff,stroke:#cbd5e1,stroke-width:1px,color:#334155;
+    class Central centralBox;
+    class Callers,TopPipe,BottomPipe,Targets innerBox;

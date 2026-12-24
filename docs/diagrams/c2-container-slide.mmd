@@ -1,0 +1,52 @@
+%%{init: {"flowchart": {"htmlLabels": true}, "themeVariables": {"fontSize": "17px"}}}%%
+flowchart LR
+    subgraph ZoneCol ["Branch Zones (3 Isolated Nets)"]
+        direction TB
+        Attacker["<b>attacker</b> [Kali Linux]"]:::externalStyle
+        HQ["<b>victim-hq + sensor-hq</b><br/>[Snort 2.9 · net-hq]"]:::sensorStyle
+        SF["<b>victim-sf + sensor-serverfarm</b><br/>[Snort 2.9 · net-serverfarm]"]:::sensorStyle
+        DMZ["<b>victim-dmz + sensor-dmz</b><br/>[Snort 2.9 · net-dmz]"]:::sensorStyle
+        Attacker -->|"SYN Scan"| HQ
+        Attacker -->|"ICMP Flood"| SF
+        Attacker -->|"SSH Brute"| DMZ
+    end
+
+    subgraph AgentCol ["Shipper Agents (net-central)"]
+        direction TB
+        A_HQ["<b>agent-hq</b><br/>[Python UUIDv5]"]:::agentStyle
+        A_SF["<b>agent-serverfarm</b><br/>[Python UUIDv5]"]:::agentStyle
+        A_DMZ["<b>agent-dmz</b><br/>[Python UUIDv5]"]:::agentStyle
+    end
+
+    subgraph CentralCol ["Central Tier (net-central)"]
+        direction TB
+        Core["<b>soc-central</b><br/>[FastAPI + Correlation]"]:::centralStyle
+        DB[("<b>soc-postgres</b><br/>[PostgreSQL 15 · 5 Tables]")]:::dbStyle
+        UI["<b>soc-dashboard</b><br/>[React 18 + Nginx :5173]"]:::dashboardStyle
+        Core <-->|"SQL"| DB
+        UI -->|"GET 5s"| Core
+    end
+
+    subgraph OpsCol ["External Services & Ops"]
+        direction TB
+        TG["<b>Telegram Bot API</b><br/>[External Service]"]:::externalStyle
+        Admin(["<b>IT Admin</b> [SOC Analyst]"]):::personStyle
+        TG -->|"Alert"| Admin
+    end
+
+    HQ -->|":ro"| A_HQ
+    SF -->|":ro"| A_SF
+    DMZ -->|":ro"| A_DMZ
+    A_HQ --> Core
+    A_SF -->|"POST + X-API-Key"| Core
+    A_DMZ --> Core
+    Core -->|"HTTPS (Active)"| TG
+    UI -->|"Web UI"| Admin
+
+    classDef personStyle fill:#08427b,stroke:#052a4f,stroke-width:2px,color:#ffffff;
+    classDef externalStyle fill:#64748b,stroke:#475569,stroke-width:2px,color:#ffffff;
+    classDef centralStyle fill:#1168bd,stroke:#0b4884,stroke-width:2px,color:#ffffff;
+    classDef dashboardStyle fill:#1a73e8,stroke:#0d47a1,stroke-width:2px,color:#ffffff;
+    classDef sensorStyle fill:#2e7d32,stroke:#1b5e20,stroke-width:2px,color:#ffffff;
+    classDef agentStyle fill:#388e3c,stroke:#1b5e20,stroke-width:2px,color:#ffffff;
+    classDef dbStyle fill:#0288d1,stroke:#01579b,stroke-width:2px,color:#ffffff;
